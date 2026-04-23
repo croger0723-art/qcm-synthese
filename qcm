@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👉 Stratégies de synthèse – QCM interactif</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --background: #ecf0f1;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--primary);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: var(--white);
+            max-width: 800px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: var(--secondary);
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            background-color: #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 10px;
+            background-color: var(--secondary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .question-box {
+            margin-bottom: 20px;
+            display: none;
+        }
+        .question-box.active {
+            display: block;
+        }
+        .molecule-schema {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 1.2em;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option {
+            padding: 12px;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option:hover {
+            background-color: #e9ecef;
+        }
+        .option.selected {
+            background-color: var(--secondary);
+            color: white;
+        }
+        .num-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            width: 150px;
+        }
+        .btn {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+        .warning {
+            background-color: #f1c40f;
+            color: #d35400;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            display: none;
+        }
+        #result-screen {
+            display: none;
+        }
+        .feedback-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .correct { background-color: #d5f5e3; border-left: 5px solid var(--success); }
+        .incorrect { background-color: #fadbd8; border-left: 5px solid var(--danger); }
+        .cheated { background-color: #fdebd0; border-left: 5px solid #e67e22; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>👉 Stratégies de synthèse – QCM interactif</h1>
+    
+    <div id="warning-box" class="warning">
+        ⚠️ Attention ! Vous avez quitté la page. Cette question est comptée fausse. À la prochaine sortie, vous aurez 0/20 !
+    </div>
+
+    <div class="progress-bar" id="progress-bar-container">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <div id="quiz-container">
+        </div>
+
+    <button id="next-btn" class="btn" style="display:none;" onclick="nextQuestion()">Question suivante</button>
+    <button id="submit-btn" class="btn" onclick="submitAnswer()">Valider la réponse</button>
+
+    <div id="result-screen">
+        <h2>Bilan de votre test</h2>
+        <h3 id="final-score"></h3>
+        <p id="global-advice" style="font-weight: bold;"></p>
+        <div id="detailed-feedback"></div>
+        <button class="btn" onclick="location.reload()">Recommencer le QCM</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // FACILE
+        {
+            difficulty: "Facile",
+            text: "Quelle famille de composés possède un groupe carbonyle (C=O) en bout de chaîne ?",
+            type: "qcm",
+            options: ["Les alcools", "Les cétones", "Les aldéhydes", "Les acides carboxyliques"],
+            correct: 2,
+            explanation: "Les aldéhydes possèdent un groupe carbonyle en bout de chaîne (nom terminant en -al), contrairement aux cétones où le groupe est au milieu."
+        },
+        {
+            difficulty: "Facile",
+            text: "Lors d'une réaction, une molécule se scinde en deux nouvelles dont l'une comporte une double liaison. De quel type de réaction s'agit-il ?",
+            type: "qcm",
+            options: ["Une addition", "Une élimination", "Une substitution", "Une réaction acido-basique"],
+            correct: 1,
+            explanation: "C'est la définition même de l'élimination : formation d'une insaturation avec perte d'atomes."
+        },
+        {
+            difficulty: "Facile",
+            text: "Parmi ces propositions, laquelle est un principe fondamental de la chimie verte ?",
+            type: "qcm",
+            options: ["Utiliser des solvants toxiques mais efficaces", "Chauffer à très haute température pour aller plus vite", "Économiser les atomes et minimiser les déchets", "Ne jamais utiliser de catalyseurs"],
+            correct: 2,
+            explanation: "L'économie d'atomes et la minimisation des déchets font partie des 12 principes fondamentaux de la chimie verte."
+        },
+        // INTERMÉDIAIRE
+        {
+            difficulty: "Intermédiaire",
+            text: "Observez cette molécule :<br><div class='molecule-schema'>  H<sub>3</sub>C - CH(OH) - CH<sub>3</sub></div>À quelle classe d'alcool appartient-elle ?",
+            type: "qcm",
+            options: ["Alcool primaire", "Alcool secondaire", "Alcool tertiaire", "Ce n'est pas un alcool"],
+            correct: 1,
+            explanation: "Le carbone porteur du groupe hydroxyle (-OH) est relié à deux autres atomes de carbone (les deux CH3). C'est donc un alcool secondaire."
+        },
+        {
+            difficulty: "Intermédiaire",
+            text: "Comment peut-on améliorer le rendement final d'une synthèse organique ?",
+            type: "qcm",
+            options: ["En ajoutant un catalyseur", "En augmentant la température", "En jouant sur le quotient de réaction (ex: excès d'un réactif)", "En protégeant une fonction"],
+            correct: 2,
+            explanation: "Le catalyseur ou la température modifient la VITESSE (cinétique), mais seul un déplacement d'équilibre (excès d'un réactif ou extraction d'un produit) améliore le RENDEMENT final."
+        },
+        {
+            difficulty: "Intermédiaire",
+            text: "Dans quel cas utilise-t-on une stratégie de 'protection / déprotection' de fonction ?",
+            type: "qcm",
+            options: ["Pour purifier le produit final", "Pour accélérer la réaction", "Quand la molécule est polyfonctionnelle et qu'on veut éviter qu'un groupe réagisse", "Pour diminuer la toxicité du produit"],
+            correct: 2,
+            explanation: "Si une molécule possède plusieurs groupes réactifs, on protège temporairement celui qu'on ne veut pas modifier."
+        },
+        {
+            difficulty: "Intermédiaire",
+            text: "Lors d'une synthèse, quel type de réaction permet d'isoler facilement un produit solide du milieu liquide ?",
+            type: "qcm",
+            options: ["L'oxydoréduction", "La précipitation", "La substitution", "L'addition"],
+            correct: 1,
+            explanation: "La précipitation forme un solide insoluble, que l'on peut ensuite facilement récupérer par filtration."
+        },
+        // DIFFICILE
+        {
+            difficulty: "Difficile",
+            text: "La réaction de saponification pour fabriquer du savon s'écrit :<br><br><i>Oléate de glycéride + 3 KOH &rarr; 3 Savon + X</i><br><br>Quel est le produit X ?",
+            type: "qcm",
+            options: ["De l'eau", "Un ester", "Du glycérol (un triol)", "Du dioxyde de carbone"],
+            correct: 2,
+            explanation: "La saponification d'un triglycéride produit du savon (carboxylate) et du glycérol."
+        },
+        {
+            difficulty: "Difficile",
+            text: "<strong>Exercice numérique : Calcul de rendement</strong><br>Vous avez synthétisé un savon. Théoriquement, vous deviez en obtenir 15,0 g. En pesant votre produit séché, vous n'obtenez que 12,0 g. Quel est le rendement de cette synthèse (en %) ?",
+            type: "num",
+            unit: "%",
+            correct: 80,
+            explanation: "Le rendement est = (masse obtenue expérimentalement / masse théorique maximale) × 100. Soit (12,0 / 15,0) × 100 = 80 %."
+        },
+        {
+            difficulty: "Difficile",
+            text: "<strong>Exercice de résolution : Quantité de matière</strong><br>D'après l'équation de la saponification vue précédemment, si l'avancement maximal de la réaction est Xmax = 0,5 mol, quelle est la quantité de matière de savon formée à la fin de la réaction ?",
+            type: "num",
+            unit: "mol",
+            correct: 1.5,
+            explanation: "L'équation indique qu'on obtient '3 savons' pour 1 oléate de glycéride réagissant. Donc n(savon) = 3 × Xmax = 3 × 0,5 = 1,5 mol."
+        }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let cheatCount = 0;
+    let userAnswers = [];
+    let selectedOption = null;
+    let isCheatingCurrentQuestion = false;
+
+    // Anti-triche PIX-style
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden && currentQ < questions.length && document.getElementById('result-screen').style.display !== 'block') {
+            cheatCount++;
+            isCheatingCurrentQuestion = true;
+            document.getElementById('warning-box').style.display = 'block';
+            setTimeout(() => { document.getElementById('warning-box').style.display = 'none'; }, 5000);
+            
+            if(cheatCount >= 2) {
+                alert("Récidive de triche détectée. Le QCM est terminé. Note : 0");
+                score = 0;
+                showResults(true);
+            }
+        }
+    });
+
+    function initQuiz() {
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        isCheatingCurrentQuestion = false;
+        selectedOption = null;
+        const q = questions[currentQ];
+        const container = document.getElementById('quiz-container');
+        
+        let html = `<div class="question-box active">
+            <span style="color: #7f8c8d; font-size: 0.9em;">Question ${currentQ + 1}/${questions.length} - Difficulté : ${q.difficulty}</span>
+            <h3>${q.text}</h3>`;
+
+        if (q.type === 'qcm') {
+            html += `<div class="options">`;
+            q.options.forEach((opt, index) => {
+                html += `<div class="option" onclick="selectOption(${index}, this)">${opt}</div>`;
+            });
+            html += `</div>`;
+        } else if (q.type === 'num') {
+            html += `<div class="num-input-group">
+                <input type="number" step="any" id="num-answer" placeholder="Votre valeur...">
+                <span>${q.unit}</span>
+            </div>`;
+        }
+
+        html += `</div>`;
+        container.innerHTML = html;
+        
+        document.getElementById('submit-btn').style.display = 'inline-block';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const progress = ((currentQ) / questions.length) * 100;
+        document.getElementById('progress').style.width = progress + '%';
+    }
+
+    function selectOption(index, element) {
+        selectedOption = index;
+        document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+    }
+
+    function submitAnswer() {
+        const q = questions[currentQ];
+        let isCorrect = false;
+        let userAnswerText = "";
+
+        if(isCheatingCurrentQuestion) {
+            isCorrect = false;
+            userAnswerText = "[TRICHE DÉTECTÉE - Changement d'onglet]";
+        } else {
+            if (q.type === 'qcm') {
+                if (selectedOption === null) { alert("Veuillez sélectionner une réponse."); return; }
+                isCorrect = (selectedOption === q.correct);
+                userAnswerText = q.options[selectedOption];
+            } else {
+                const inputVal = document.getElementById('num-answer').value;
+                if (inputVal === "") { alert("Veuillez entrer une valeur numérique."); return; }
+                
+                // Remplace la virgule par un point au cas où
+                const parsedVal = parseFloat(inputVal.replace(',', '.'));
+                isCorrect = (parsedVal === q.correct);
+                userAnswerText = parsedVal + " " + q.unit;
+            }
+        }
+
+        if (isCorrect) score++;
+
+        userAnswers.push({
+            question: q.text,
+            isCorrect: isCorrect,
+            userText: userAnswerText,
+            explanation: q.explanation,
+            cheated: isCheatingCurrentQuestion
+        });
+
+        document.getElementById('submit-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'inline-block';
+        
+        // Optionnel : afficher si c'est juste ou faux immédiatement
+        if(isCorrect) {
+             document.getElementById('quiz-container').innerHTML += `<p style="color: var(--success); font-weight: bold;">Bonne réponse !</p>`;
+        } else {
+             document.getElementById('quiz-container').innerHTML += `<p style="color: var(--danger); font-weight: bold;">Mauvaise réponse.</p>`;
+        }
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < questions.length) {
+            renderQuestion();
+        } else {
+            document.getElementById('progress').style.width = '100%';
+            showResults(false);
+        }
+    }
+
+    function showResults(forcedZero) {
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('submit-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('progress-bar-container').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        let finalScore = forcedZero ? 0 : score;
+        let noteSur20 = finalScore * 2;
+        
+        document.getElementById('final-score').innerText = `Votre score : ${finalScore} / 10 (soit ${noteSur20} / 20)`;
+
+        let advice = "";
+        if(forcedZero) advice = "Le test a été annulé suite à plusieurs tentatives de triche.";
+        else if(noteSur20 >= 16) advice = "Excellent travail ! Les stratégies de synthèse n'ont plus de secret pour vous.";
+        else if(noteSur20 >= 10) advice = "Bonnes bases, mais pensez à bien revoir les calculs de rendement et la nomenclature.";
+        else advice = "Il faut reprendre le cours. Concentrez-vous sur les différences entre cinétique et rendement, et refaites les exercices de calculs molaires.";
+        
+        document.getElementById('global-advice').innerText = advice;
+
+        let feedbackHtml = "";
+        userAnswers.forEach((ans, i) => {
+            let cssClass = ans.isCorrect ? "correct" : "incorrect";
+            if(ans.cheated) cssClass = "cheated";
+            
+            feedbackHtml += `
+                <div class="feedback-item ${cssClass}">
+                    <strong>Q${i+1} :</strong> ${ans.question}<br>
+                    <strong>Votre réponse :</strong> ${ans.userText}<br>
+                    <strong>Correction :</strong> ${ans.explanation}
+                </div>
+            `;
+        });
+        
+        document.getElementById('detailed-feedback').innerHTML = feedbackHtml;
+    }
+
+    // Démarrer le QCM
+    initQuiz();
+</script>
+
+</body>
+</html>
